@@ -19,6 +19,8 @@ class Bloodflow < Formula
 
   def install
     ENV["BLOOD_CPU"] = "generic"
+    # Homebrew sets HOME inside the checkout. Blood requires a separate cache.
+    ENV["BLOOD_CACHE_DIR"] = buildpath.parent/"blood-cache"
     resource("blood").stage(buildpath/".local/blood")
     system "make", "install", "PREFIX=#{prefix}", "CC=#{ENV.cc}", "BLOOD=#{buildpath}/.local/blood/blood"
     rewrite_shebang detected_python_shebang, libexec/"bloodflow/bloodflow.py"
