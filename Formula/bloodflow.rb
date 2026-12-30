@@ -7,6 +7,11 @@ class Bloodflow < Formula
   sha256 "9e6b114cfcc5e1060ff9ceec3606f4a7f1ff1401e077a06243acc5a5eb5b3064"
   license "MIT"
 
+  bottle do
+    root_url "https://github.com/hiftikha/bloodflow/releases/download/v0.2.1"
+    sha256 cellar: :any, arm64_tahoe: "d5823235a9094b6ebccf036eb33f4558341b27d703a089bf9a49613bf62187eb"
+  end
+
   depends_on arch: :arm64
   depends_on "ffmpeg"
   depends_on macos: :sequoia
@@ -34,12 +39,13 @@ class Bloodflow < Formula
     assert_path_exists lib/"libhflow.dylib"
 
     # Seven 64x48 YUV frames exercise delayed output without an external encoder.
-    frame = "FRAME\n".b + ("\x10".b * 3072) + ("\x80".b * 1536)
-    (testpath/"clip.y4m").binwrite("YUV4MPEG2 W64 H48 F25:1 Ip A1:1 C420jpeg\n".b + (frame * 7))
+    planes = Array.new(7) { |i| ((16 + i).chr * 3072) + (128.chr * 1536) }
+    frames = planes.map { |pixels| "FRAME\n".b + pixels }.join
+    (testpath/"clip.y4m").binwrite("YUV4MPEG2 W64 H48 F25:1 Ip A1:1 C420jpeg\n".b + frames)
     encoded = JSON.parse(shell_output("#{bin}/bloodflow encode clip.y4m test.mp4 --crf 0"))
     assert_equal 7, encoded.fetch("encoded")
     decoded = JSON.parse(shell_output("#{bin}/bloodflow decode test.mp4 frames.yuv"))
     assert_equal 7, decoded.fetch("decoded")
-    assert_equal frame.delete_prefix("FRAME\n") * 7, (testpath/"frames.yuv").binread
+    assert_equal planes.join, (testpath/"frames.yuv").binread
   end
 end
